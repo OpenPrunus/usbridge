@@ -1,0 +1,31 @@
+#!/usr/bin/env python3
+# Faux `usbip` pour tests: état dans $FAKE_USBIP_STATE (json)
+import json, os, sys
+S = os.environ["FAKE_USBIP_STATE"]
+st = json.load(open(S))
+a = sys.argv[1:]
+def save(): json.dump(st, open(S, "w"))
+if a[:2] == ["list", "-l"]:
+    for d in st["local"]:
+        print(" - busid %s (%s:%s)\n   %s (%s:%s)\n" % (d["busid"], d["vid"], d["pid"], d["name"], d["vid"], d["pid"]))
+elif a[:2] == ["list", "-r"]:
+    host = a[2]
+    devs = st["exported"] if host in ("127.0.0.1", "localhost") else st["remote"].get(host)
+    if devs is None: sys.stderr.write("tcp connect failed\n"); sys.exit(1)
+    print("Exportable USB devices\n======================\n - %s" % host)
+    for d in devs:
+        print("      %s: %s (%s:%s)\n         : /sys/devices/x\n         : (Defined at Interface level) (00/00/00)" % (d["busid"], d["name"], d["vid"], d["pid"]))
+elif a[0] == "bind":
+    b = a[2]; d = next(x for x in st["local"] if x["busid"] == b); st["exported"].append(d); save()
+elif a[0] == "unbind":
+    st["exported"] = [x for x in st["exported"] if x["busid"] != a[2]]; save()
+elif a[0] == "attach":
+    host, b = a[2], a[4]; d = next(x for x in st["remote"][host] if x["busid"] == b)
+    st["ports"].append({"host": host, "busid": b, "d": d}); save()
+elif a[0] == "detach":
+    st["ports"] = [p for i, p in enumerate(st["ports"]) if i != int(a[2])]; save()
+elif a[0] == "port":
+    print("Imported USB devices\n====================")
+    for i, p in enumerate(st["ports"]):
+        d = p["d"]
+        print("Port %02d: <Port in Use> at Full Speed(12Mbps)\n       %s (%s:%s)\n       3-1 -> usbip://%s:3240/%s\n           -> remote bus/dev 001/002" % (i, d["name"], d["vid"], d["pid"], p["host"], p["busid"]))
