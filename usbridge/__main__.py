@@ -9,6 +9,11 @@ def install_service():
                         "/RL", "HIGHEST", "/RU", "SYSTEM", "/TR", subprocess.list2cmdline(exe)], check=True)
         subprocess.run(["schtasks", "/Run", "/TN", "usbridge-agent"], check=True)
         return
+    for d in ("/lib/systemd/system", "/usr/lib/systemd/system"):  # paquet .deb
+        if os.path.exists(d + "/usbridge.service"):
+            subprocess.run(["systemctl", "enable", "--now", "usbridge.service"], check=True)
+            print("Service usbridge (paquet) activé et démarré.")
+            return
     unit = """[Unit]
 Description=usbridge agent (USB over IP)
 After=network-online.target
