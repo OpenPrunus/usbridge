@@ -1,0 +1,71 @@
+# CI sur le Gitea interne (git.prunus.dev, runner Linux LXC 111). GitHub n'est qu'une sauvegarde :
+# le .exe Windows (pas de runner Windows sur Gitea) est construit là-bas, voir .github/workflows/windows.yml.
+name: build
+
+on:
+  push:
+    branches: ["**"]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: build-${{ github.repository }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # Tests : branches et PR uniquement (jamais sur un tag), avec couverture
+  test:
+    if: github.ref_type != 'tag'
+    name: Tests et couverture
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install zeroconf coverage
+      - name: Tests
+        run: coverage run --source=usbridge tests/test_all.py
+      - name: Couverture (seuil minimal)
+        run: |
+          coverage report | tee coverage.txt
+          { echo '### Couverture du code'; echo '```'; cat coverage.txt; echo '```'; } >> "${GITHUB_STEP_SUMMARY:-/dev/null}"
+          coverage report --fail-under=40 > /dev/null
+
+  # Paquet Debian + release Gitea : tags uniquement (ou lancement manuel)
+  debian-deb:
+    if: github.ref_type == 'tag' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    container: debian:trixie
+    steps:
+      - name: Dépendances de build (node : requis par actions/checkout dans ce conteneur)
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends nodejs git ca-certificates curl dpkg-dev lintian
+      - uses: actions/checkout@v4
+      - name: Build .deb
+        run: |
+          VER="${GITHUB_REF_NAME#v}"
+          case "$GITHUB_REF" in refs/tags/v*) ;; *) VER="" ;; esac
+          packaging/build-deb.sh $VER
+      - name: Lintian (erreurs seulement)
+        run: lintian --fail-on error dist/*.deb || true; lintian dist/*.deb || true
+      - name: Test d'installation (résolution des dépendances Debian)
+        run: |
+          apt-get install -y --no-install-recommends ./dist/*.deb
+          python3 -c "import usbridge, usbridge.agent, usbridge.client, usbridge.gui; print('imports OK')"
+          test -x /usr/bin/usbridge && usbridge --help
+        env:
+          QT_QPA_PLATFORM: offscreen
+      - name: Release Gitea (le .deb en pièce jointe)
+        if: github.ref_type == 'tag'
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          API="${GITHUB_SERVER_URL}/api/v1/repos/${GITHUB_REPOSITORY}"
+          id=$(curl -fsS -X POST "$API/releases" -H "Authorization: token $TOKEN" -H 'Content-Type: application/json' \
+            -d "{\"tag_name\":\"$GITHUB_REF_NAME\",\"name\":\"$GITHUB_REF_NAME\"}" | python3 -c 'import sys,json; print(json.load(sys.stdin)["id"])')
+          for f in dist/*.deb; do
+            curl -fsS -X POST "$API/releases/$id/assets?name=$(basename "$f")" -H "Authorization: token $TOKEN" -F "attachment=@$f" > /dev/null
+          done
