@@ -39,7 +39,7 @@ jobs:
     runs-on: ubuntu-latest
     container: debian:trixie
     steps:
-      - name: Dépendances de build (node : requis par actions/checkout dans ce conteneur)
+      - name: Dépendances de build (nodejs, requis par actions/checkout dans ce conteneur)
         run: |
           apt-get update
           apt-get install -y --no-install-recommends nodejs git ca-certificates curl dpkg-dev lintian
