@@ -269,9 +269,13 @@ class MainWindow(QMainWindow):
         self._busy = True
         def work():
             self.agent.token = config.read_local_token() or self.agent.token
-            info = self.agent.info()
-            return {"info": info, "devices": self.agent.devices(), "ports": self.agent.ports(),
-                    "rules": self.agent.rules(), "log": self.agent.log()}
+            out = {"info": self.agent.info()}  # injoignable -> exception -> « inactif »
+            try:  # agent joint mais une requête échoue (ex. usbip introuvable) : on affiche la vraie erreur
+                out["log"] = self.agent.log()
+                out.update(devices=self.agent.devices(), ports=self.agent.ports(), rules=self.agent.rules())
+            except AgentError as e:
+                out["error"] = str(e)
+            return out
         def done(res, err):
             self._busy = False
             if err:
@@ -279,11 +283,14 @@ class MainWindow(QMainWindow):
                 self.btn_install.setVisible(True)
                 return
             self.btn_install.setVisible(False)
-            self.status.setText("● Agent actif sur %s (jeton local OK)" % res["info"]["name"])
-            self.ports, self.rules = res["ports"], res["rules"]
-            self.fill_share(res["devices"])
-            self.fill_remote()
-            txt = "\n".join(res["log"])
+            if "error" in res:
+                self.status.setText("⚠ Agent actif sur %s mais en erreur : %s" % (res["info"]["name"], res["error"]))
+            else:
+                self.status.setText("● Agent actif sur %s (jeton local OK)" % res["info"]["name"])
+                self.ports, self.rules = res["ports"], res["rules"]
+                self.fill_share(res["devices"])
+                self.fill_remote()
+            txt = "\n".join(res.get("log", []))
             if self.log_view.toPlainText() != txt:
                 self.log_view.setPlainText(txt)
         self.run_bg(work, done)

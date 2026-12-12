@@ -60,9 +60,21 @@ def parse_ports(text):
     return ports
 
 
+def find_usbip():
+    """usbip dans le PATH, sinon dossier d'installation par défaut d'usbip-win2 (absent du PATH)."""
+    found = shutil.which("usbip")
+    if found or not IS_WIN:
+        return found or "usbip"
+    for base in (os.environ.get("ProgramFiles"), os.environ.get("ProgramW6432")):
+        cand = os.path.join(base or "", "USBip", "usbip.exe")
+        if base and os.path.exists(cand):
+            return cand
+    return "usbip.exe"
+
+
 class UsbIp:
     def __init__(self, binary=None):
-        self.bin = binary or shutil.which("usbip") or ("usbip.exe" if IS_WIN else "usbip")
+        self.bin = binary or find_usbip()
         self._daemon = None
 
     def run(self, *args, timeout=10):
@@ -88,6 +100,8 @@ class UsbIp:
                 self._daemon = subprocess.Popen([exe], stdout=subprocess.DEVNULL,
                                                 stderr=subprocess.DEVNULL, creationflags=_NOWIN)
             except FileNotFoundError:
+                if IS_WIN:  # usbip-win2 ne fournit pas usbipd : ce PC n'est alors que client
+                    return
                 raise UsbIpError("démon 'usbipd' introuvable")
             time.sleep(0.5)
 

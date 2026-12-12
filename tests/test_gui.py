@@ -112,6 +112,9 @@ w.agent.ports.return_value = []; w.agent.rules.return_value = {"auto_attach": []
 w.refresh(); assert "Elliot" in w.status.text() and w.log_view.toPlainText() == "l1\nl2" and not w.btn_install.isVisibleTo(w)
 w.refresh(); w._busy = True; w.agent.info.reset_mock(); w.refresh(); w.agent.info.assert_not_called()
 w._busy = False; w.cb_host.setCurrentText("h"); w.remote = []; w.agent.remote.return_value = [TX]; w.refresh(); assert w.remote == [TX]
+w.agent.devices.side_effect = gui.AgentError("commande 'usbip' introuvable"); w.refresh()
+assert "en erreur" in w.status.text() and "usbip" in w.status.text() and not w.btn_install.isVisibleTo(w) and w.log_view.toPlainText() == "l1\nl2"
+w.agent.devices.side_effect = None
 w.agent.info.side_effect = RuntimeError("down"); w.refresh(); assert "inactif" in w.status.text() and w.btn_install.isVisibleTo(w)
 
 # --- agent : installation et jeton ---

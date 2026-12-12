@@ -125,6 +125,20 @@ state(exported=[TX]); assert U.UsbIp(binary=FAKE).exported_busids() == {"1-5"}
 ipx = U.UsbIp(binary=FAKE)
 with mock.patch.object(U.UsbIp, "remote_devices", side_effect=UsbIpError("x")): assert ipx.exported_busids() == set()
 
+# --- usbip introuvable dans le PATH sous Windows : dossier par défaut d'usbip-win2 ---
+with mock.patch.object(U.shutil, "which", return_value="/bin/usbip"): assert U.find_usbip() == "/bin/usbip"
+with mock.patch.object(U.shutil, "which", return_value=None): assert U.find_usbip() == "usbip"
+with mock.patch.object(U.shutil, "which", return_value=None), mock.patch.object(U, "IS_WIN", True):
+    with mock.patch.dict(os.environ, {"ProgramFiles": r"C:\PF"}, clear=False), mock.patch.object(U.os.path, "exists", return_value=True):
+        assert U.find_usbip().endswith("usbip.exe") and "USBip" in U.find_usbip()
+    with mock.patch.dict(os.environ, {"ProgramFiles": r"C:\PF"}), mock.patch.object(U.os.path, "exists", return_value=False):
+        assert U.find_usbip() == "usbip.exe"
+    with mock.patch.dict(os.environ, {}, clear=True): assert U.find_usbip() == "usbip.exe"
+# sous Windows, l'absence de usbipd n'est pas une erreur (client seul)
+with mock.patch.object(U.UsbIp, "_daemon_up", return_value=False), mock.patch.object(U.shutil, "which", return_value=None), \
+     mock.patch.object(U.subprocess, "Popen", side_effect=FileNotFoundError), mock.patch.object(U, "IS_WIN", True):
+    U.UsbIp(binary="x").ensure_ready()
+
 # --- notifications et échec d'installation (exe sans console) ---
 from usbridge import __main__ as M
 with mock.patch.object(builtins, "print") as pr:

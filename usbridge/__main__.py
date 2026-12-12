@@ -7,6 +7,7 @@ def install_service():
     if os.name == "nt":
         subprocess.run(["schtasks", "/Create", "/F", "/TN", "usbridge-agent", "/SC", "ONSTART",
                         "/RL", "HIGHEST", "/RU", "SYSTEM", "/TR", subprocess.list2cmdline(exe)], check=True)
+        subprocess.run(["schtasks", "/End", "/TN", "usbridge-agent"])  # redémarre un agent déjà lancé (échec sans importance)
         subprocess.run(["schtasks", "/Run", "/TN", "usbridge-agent"], check=True)
         return
     for d in ("/lib/systemd/system", "/usr/lib/systemd/system"):  # paquet .deb

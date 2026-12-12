@@ -85,7 +85,7 @@ assert call("/api/unshare", {"busid": "9-9"}, tok=tok)[0] in (200, 500)
 
 # --- service et CLI ---
 with mock.patch.object(M.subprocess, "run") as run, mock.patch.object(M.os, "name", "nt"):
-    M.install_service(); assert run.call_args_list[0].args[0][:2] == ["schtasks", "/Create"] and run.call_count == 2
+    M.install_service(); assert run.call_args_list[0].args[0][:2] == ["schtasks", "/Create"] and run.call_count == 3
 with mock.patch.object(M.subprocess, "run") as run, mock.patch.object(M.os.path, "exists", side_effect=lambda q: q.endswith("usbridge.service")):
     M.install_service(); assert run.call_args.args[0][:2] == ["systemctl", "enable"]
 unit = d + "/u.service"; real_open = open
