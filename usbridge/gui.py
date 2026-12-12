@@ -132,9 +132,6 @@ class MainWindow(QMainWindow):
             fn = (lambda: self.agent.share(d["busid"])) if on else (lambda: self.agent.unshare(d["busid"]))
         else:
             fn = lambda: self.agent.auto_share(d["vid"], on)
-            if on and it.row() >= 0:
-                # activer « Auto » partage aussi tout de suite
-                pass
         self.run_bg(fn, lambda r, e: (self.error(e) if e else None, self._invalidate(), self.refresh()))
 
     def _invalidate(self):
