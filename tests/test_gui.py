@@ -121,7 +121,11 @@ with mock.patch.object(gui.subprocess, "Popen", side_effect=OSError("pkexec ?"))
     w.install_agent(); assert "pkexec" in warn.call_args.args[2]
 shell = mock.Mock()
 with mock.patch.object(gui.os, "name", "nt"), mock.patch.object(ctypes, "windll", create=True) as wl:
+    wl.shell32.ShellExecuteW.return_value = 42
     w.install_agent(); assert wl.shell32.ShellExecuteW.call_args.args[1] == "runas"
+with mock.patch.object(gui.os, "name", "nt"), mock.patch.object(ctypes, "windll", create=True) as wl, mock.patch.object(QMessageBox, "warning") as warn:
+    wl.shell32.ShellExecuteW.return_value = 5  # élévation refusée : doit être signalé
+    w.install_agent(); assert "code 5" in warn.call_args.args[2]
 with mock.patch.object(QMessageBox, "information") as info, mock.patch.object(config, "read_local_token", return_value="sekret"):
     w.show_token(); assert "sekret" in info.call_args.args[2]
 

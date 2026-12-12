@@ -125,6 +125,19 @@ state(exported=[TX]); assert U.UsbIp(binary=FAKE).exported_busids() == {"1-5"}
 ipx = U.UsbIp(binary=FAKE)
 with mock.patch.object(U.UsbIp, "remote_devices", side_effect=UsbIpError("x")): assert ipx.exported_busids() == set()
 
+# --- notifications et échec d'installation (exe sans console) ---
+from usbridge import __main__ as M
+with mock.patch.object(builtins, "print") as pr:
+    M.notify("ok"); M.notify("ko", error=True); assert pr.call_count == 2 and pr.call_args.kwargs["file"] is sys.stderr
+import ctypes
+with mock.patch.object(M.os, "name", "nt"), mock.patch.object(ctypes, "windll", create=True) as wl:
+    M.notify("ok"); assert wl.user32.MessageBoxW.call_args.args[3] == 0x40
+    M.notify("ko", error=True); assert wl.user32.MessageBoxW.call_args.args[3] == 0x10
+with mock.patch.object(sys, "argv", ["usbridge", "install-service"]), mock.patch.object(M, "install_service", side_effect=OSError("schtasks")), \
+     mock.patch.object(M, "notify") as nf:
+    try: M.main(); raise SystemExit("sortie en erreur attendue")
+    except SystemExit as e: assert e.code == 1 and "schtasks" in nf.call_args.args[0] and nf.call_args.kwargs["error"]
+
 # --- exécution directe du module ---
 with mock.patch.object(sys, "argv", ["usbridge", "install-service"]), mock.patch("subprocess.run") as run:
     runpy.run_module("usbridge.__main__", run_name="__main__"); assert run.called

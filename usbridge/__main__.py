@@ -33,6 +33,15 @@ WantedBy=multi-user.target
     print("Service usbridge installé et démarré.")
 
 
+def notify(msg, error=False):
+    """Message visible même sans console (exe Windows --noconsole)."""
+    if os.name == "nt":
+        import ctypes
+        ctypes.windll.user32.MessageBoxW(None, msg, "usbridge", 0x10 if error else 0x40)
+    else:
+        print(msg, file=sys.stderr if error else sys.stdout)
+
+
 def main():
     ap = argparse.ArgumentParser(prog="usbridge")
     sub = ap.add_subparsers(dest="cmd")
@@ -50,7 +59,12 @@ def main():
         if args.bind: ag.cfg["bind"] = args.bind
         ag.run()
     elif args.cmd == "install-service":
-        install_service()
+        try:
+            install_service()
+            notify("Agent usbridge installé et démarré.")
+        except Exception as e:  # exe sans console : sans boîte de dialogue l'échec serait invisible
+            notify("Installation de l'agent échouée : %s" % e, error=True)
+            sys.exit(1)
     else:
         from .gui import run
         run()

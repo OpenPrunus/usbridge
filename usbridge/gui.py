@@ -296,8 +296,10 @@ class MainWindow(QMainWindow):
         try:
             if os.name == "nt":
                 import ctypes
-                ctypes.windll.shell32.ShellExecuteW(None, "runas", cmd[0],
-                                                    subprocess.list2cmdline(cmd[1:]), None, 1)
+                rc = ctypes.windll.shell32.ShellExecuteW(None, "runas", cmd[0],
+                                                         subprocess.list2cmdline(cmd[1:]), None, 1)
+                if rc <= 32:  # ShellExecute: <= 32 = échec (5 = élévation refusée)
+                    raise OSError("élévation refusée ou impossible (code %d)" % rc)
             else:
                 subprocess.Popen(["pkexec", *cmd])
         except Exception as e:  # noqa
