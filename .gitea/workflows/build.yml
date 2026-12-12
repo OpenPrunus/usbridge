@@ -85,7 +85,7 @@ jobs:
         run: |
           dpkg --add-architecture i386
           apt-get update
-          apt-get install -y --no-install-recommends nodejs git ca-certificates curl wine wine64 xvfb xauth cabextract
+          apt-get install -y --no-install-recommends nodejs git ca-certificates curl wine wine32 wine64 xvfb xauth cabextract
       - uses: actions/checkout@v4
       - name: Python Windows sous Wine
         run: |
