@@ -26,12 +26,14 @@ jobs:
           python-version: "3.12"
       - run: pip install zeroconf coverage
       - name: Tests
-        run: coverage run --source=usbridge tests/test_all.py
+        run: |
+          coverage run --source=usbridge tests/test_all.py
+          coverage run -a --source=usbridge tests/test_unit.py
       - name: Couverture (seuil minimal)
         run: |
           coverage report | tee coverage.txt
           { echo '### Couverture du code'; echo '```'; cat coverage.txt; echo '```'; } >> "${GITHUB_STEP_SUMMARY:-/dev/null}"
-          coverage report --fail-under=40 > /dev/null
+          coverage report --fail-under=50 > /dev/null
 
   # Paquet Debian + release Gitea : tags uniquement (ou lancement manuel)
   debian-deb:
