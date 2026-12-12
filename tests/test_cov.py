@@ -134,6 +134,12 @@ with mock.patch.object(U.shutil, "which", return_value=None), mock.patch.object(
     with mock.patch.dict(os.environ, {"ProgramFiles": r"C:\PF"}), mock.patch.object(U.os.path, "exists", return_value=False):
         assert U.find_usbip() == "usbip.exe"
     with mock.patch.dict(os.environ, {}, clear=True): assert U.find_usbip() == "usbip.exe"
+# sous Windows (usbip-win2, client seul) : pas de liste locale ni de partage, et surtout aucun appel à « list -l »
+with mock.patch.object(U, "IS_WIN", True), mock.patch.object(U.UsbIp, "run", side_effect=AssertionError):
+    wip = U.UsbIp(binary="x"); assert wip.local_devices() == []
+    for fn in (wip.bind, wip.unbind):
+        try: fn("1-5"); raise SystemExit("UsbIpError attendue")
+        except UsbIpError as e: assert "Windows" in str(e)
 # sous Windows, l'absence de usbipd n'est pas une erreur (client seul)
 with mock.patch.object(U.UsbIp, "_daemon_up", return_value=False), mock.patch.object(U.shutil, "which", return_value=None), \
      mock.patch.object(U.subprocess, "Popen", side_effect=FileNotFoundError), mock.patch.object(U, "IS_WIN", True):

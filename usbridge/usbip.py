@@ -115,6 +115,8 @@ class UsbIp:
 
     # --- serveur ---
     def local_devices(self):
+        if IS_WIN:  # usbip-win2 est client seul : pas de « list -l », rien à partager depuis Windows
+            return []
         return [d for d in parse_local(self.run("list", "-l")) if d["vid"] != "1d6b"]
 
     def exported_busids(self):
@@ -124,9 +126,13 @@ class UsbIp:
             return set()
 
     def bind(self, busid):
+        if IS_WIN:
+            raise UsbIpError("partage impossible sous Windows (usbip-win2 est un client seulement)")
         self.run("bind", "-b", busid)
 
     def unbind(self, busid):
+        if IS_WIN:
+            raise UsbIpError("partage impossible sous Windows (usbip-win2 est un client seulement)")
         self.run("unbind", "-b", busid)
 
     # --- client ---
