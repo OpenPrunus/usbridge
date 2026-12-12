@@ -101,9 +101,16 @@ jobs:
         run: |
           PY='wine C:\\users\\root\\AppData\\Local\\Programs\\Python\\Python312\\python.exe'
           xvfb-run -a $PY -m pip install . pyinstaller
+          # le hook PyInstaller de PySide6 ne trouve pas le plugin de plateforme sous Wine : on l'ajoute à la main
+          PYSIDE=$(xvfb-run -a $PY -c "import os,PySide6;print(os.path.dirname(PySide6.__file__))" | tr -d '\r')
+          QWIN="$PYSIDE\\plugins\\platforms\\qwindows.dll"
+          xvfb-run -a wine cmd /c "if not exist $QWIN exit 1" || { echo "qwindows.dll absent de PySide6"; exit 1; }
           xvfb-run -a $PY -m PyInstaller --noconfirm --onefile --noconsole --name usbridge \
-            --collect-submodules zeroconf --hidden-import ifaddr packaging/entry.py
+            --collect-submodules zeroconf --hidden-import ifaddr \
+            --add-binary "$QWIN;PySide6/plugins/platforms" packaging/entry.py
           test -s dist/usbridge.exe
+          # garde-fou : sans qwindows.dll l'application ne démarre pas sur Windows
+          xvfb-run -a $PY -m PyInstaller.utils.cliutils.archive_viewer -l -r dist/usbridge.exe | grep -i qwindows.dll
       - name: Joindre à la release Gitea
         env:
           TOKEN: ${{ secrets.GITHUB_TOKEN }}
