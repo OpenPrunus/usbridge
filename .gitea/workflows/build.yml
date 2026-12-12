@@ -1,5 +1,5 @@
 # CI sur le Gitea interne (git.prunus.dev, runner Linux LXC 111). GitHub n'est qu'une sauvegarde :
-# le .exe Windows (pas de runner Windows sur Gitea) est construit là-bas, voir .github/workflows/windows.yml.
+# le .exe Windows est aussi construit ici (PyInstaller sous Wine, pas de runner Windows) ; GitHub garde un build natif de secours.
 name: build
 
 on:
@@ -69,3 +69,40 @@ jobs:
           for f in dist/*.deb; do
             curl -fsS -X POST "$API/releases/$id/assets?name=$(basename "$f")" -H "Authorization: token $TOKEN" -F "attachment=@$f" > /dev/null
           done
+
+  # .exe Windows : PyInstaller sous Wine dans le runner Linux, joint à la release créée par debian-deb
+  windows-exe:
+    if: github.ref_type == 'tag'
+    needs: debian-deb
+    runs-on: ubuntu-latest
+    container: debian:trixie
+    env:
+      WINEPREFIX: /root/.wine
+      WINEDEBUG: "-all"
+      PYVER: "3.12.8"
+    steps:
+      - name: Dépendances (nodejs pour checkout, wine, xvfb)
+        run: |
+          dpkg --add-architecture i386
+          apt-get update
+          apt-get install -y --no-install-recommends nodejs git ca-certificates curl wine wine64 xvfb xauth cabextract
+      - uses: actions/checkout@v4
+      - name: Python Windows sous Wine
+        run: |
+          curl -fsSLo /tmp/py.exe "https://www.python.org/ftp/python/${PYVER}/python-${PYVER}-amd64.exe"
+          xvfb-run -a wine /tmp/py.exe /quiet InstallAllUsers=0 PrependPath=1 Include_launcher=0 Include_test=0
+          xvfb-run -a wineserver -w
+      - name: Build usbridge.exe
+        run: |
+          PY='wine C:\\users\\root\\AppData\\Local\\Programs\\Python\\Python312\\python.exe'
+          xvfb-run -a $PY -m pip install . pyinstaller
+          xvfb-run -a $PY -m PyInstaller --noconfirm --onefile --noconsole --name usbridge \
+            --collect-submodules zeroconf --hidden-import ifaddr packaging/entry.py
+          test -s dist/usbridge.exe
+      - name: Joindre à la release Gitea
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          API="${GITHUB_SERVER_URL}/api/v1/repos/${GITHUB_REPOSITORY}"
+          id=$(curl -fsS "$API/releases/tags/$GITHUB_REF_NAME" -H "Authorization: token $TOKEN" | python3 -c 'import sys,json; print(json.load(sys.stdin)["id"])')
+          curl -fsS -X POST "$API/releases/$id/assets?name=usbridge.exe" -H "Authorization: token $TOKEN" -F "attachment=@dist/usbridge.exe" > /dev/null

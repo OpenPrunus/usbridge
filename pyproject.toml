@@ -1,6 +1,6 @@
 [project]
 name = "usbridge"
-version = "0.1.1"
+version = "0.1.2"
 description = "USB over IP en clic-clic (GUI + agent) au-dessus de USB/IP"
 requires-python = ">=3.9"
 dependencies = ["PySide6", "zeroconf"]
