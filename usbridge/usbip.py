@@ -11,7 +11,7 @@ class UsbIpError(Exception):
 
 
 LOCAL_RE = re.compile(r"^\s*-\s*busid\s+(\S+)\s+\(([0-9a-fA-F]{4}):([0-9a-fA-F]{4})\)")
-REMOTE_RE = re.compile(r"^\s+(\S+):\s*(.*?)\s*\(([0-9a-fA-F]{4}):([0-9a-fA-F]{4})\)\s*$")
+REMOTE_RE = re.compile(r"^\s+(\S+)\s*:\s*(.*?)\s*\(([0-9a-fA-F]{4}):([0-9a-fA-F]{4})\)\s*$")  # \s* : usbip-win2 écrit « 1-3    : »
 PORT_RE = re.compile(r"^Port\s+(\d+):\s*<Port in Use>")
 URL_RE = re.compile(r"usbip://([^:/\s]+):(\d+)/(\S+)")
 ID_RE = re.compile(r"\(([0-9a-fA-F]{4}):([0-9a-fA-F]{4})\)\s*$")

@@ -26,6 +26,14 @@ R = "Exportable USB devices\n======================\n - 10.0.0.9\n      1-5: Thr
 r = U.parse_remote(R); assert len(r) == 1 and r[0]["busid"] == "1-5" and r[0]["pid"] == "b669", r
 P = "Imported USB devices\n====================\nPort 00: <Port in Use> at High Speed(480Mbps)\n       Thrustmaster : TX (044f:b669)\n           1-1 -> usbip://10.0.0.9:3240/1-5\n"
 p = U.parse_ports(P); assert p == [{"port": 0, "host": "10.0.0.9", "busid": "1-5", "vid": "044f", "pid": "b669", "name": "Thrustmaster : TX"}], p
+# sortie réelle d'usbip-win2 : espaces avant le deux-points, lignes de détail à ignorer
+RW = """Exportable USB devices
+======================
+    1-3    : ThrustMaster, Inc. : unknown product (044f:b664)
+           : /sys/devices/pci0000:00/0000:00:14.0/usb1/1-3
+           : Vendor Specific Class/Vendor Specific Subclass/Vendor Specific Protocol (ff/ff/ff)
+"""
+rw = U.parse_remote(RW); assert rw == [{"busid": "1-3", "name": "ThrustMaster, Inc. : unknown product", "vid": "044f", "pid": "b664"}], rw
 assert U.parse_ports("rien") == [] and U.parse_local("") == [] and U.parse_remote("") == []
 
 # --- UsbIp.run : erreur et binaire absent ---
