@@ -128,7 +128,11 @@ class UsbIp:
     def bind(self, busid):
         if IS_WIN:
             raise UsbIpError("partage impossible sous Windows (usbip-win2 est un client seulement)")
-        self.run("bind", "-b", busid)
+        try:
+            self.run("bind", "-b", busid)
+        except UsbIpError as e:
+            if "already bound" not in str(e):  # déjà partagé (p. ex. volant en cours d'utilisation)
+                raise
 
     def unbind(self, busid):
         if IS_WIN:

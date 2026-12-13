@@ -162,3 +162,13 @@ with mock.patch.object(sys, "argv", ["usbridge", "install-service"]), mock.patch
 with mock.patch.object(sys, "argv", ["usbridge", "install-service"]), mock.patch("subprocess.run") as run:
     runpy.run_module("usbridge.__main__", run_name="__main__"); assert run.called
 print("TESTS COUVERTURE OK")
+
+# bind : « already bound » n'est pas une erreur
+from unittest import mock as _m
+_ip = U.UsbIp.__new__(U.UsbIp)
+with _m.patch.object(U.UsbIp, "run", side_effect=U.UsbIpError("usbip: error: device on busid 1-3 is already bound to usbip-host")):
+    _ip.bind("1-3")
+    with _m.patch.object(U.UsbIp, "run", side_effect=U.UsbIpError("autre")):
+        try: _ip.bind("1-3"); raise SystemExit("devait échouer")
+        except U.UsbIpError: pass
+print("TESTS COUVERTURE bind OK")
