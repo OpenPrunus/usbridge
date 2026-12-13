@@ -106,8 +106,17 @@ infos = {found[0]: mock.Mock(parsed_addresses=lambda: ["fe80::1", "10.0.0.2"], p
          found[1]: None, found[2]: mock.Mock(parsed_addresses=lambda: ["fe80::2"], port=3241)}
 with mock.patch.object(zeroconf, "Zeroconf") as Z, mock.patch.object(zeroconf, "ServiceBrowser", side_effect=browser), mock.patch.object(C.time, "sleep"):
     Z.return_value.get_service_info.side_effect = lambda t, n, timeout: infos[n]
-    assert C.discover() == [{"name": "a", "host": "10.0.0.2", "port": 3241}]
+    with mock.patch.object(C.socket, "create_connection"):
+        assert C.discover() == [{"name": "a", "host": "10.0.0.2", "port": 3241}]
     Z.return_value.close.assert_called_once()
+
+# _pick : ignore lien local, prend la première adresse joignable, sinon la première IPv4
+def _cc(addr, timeout):
+    if addr[0] != "192.168.1.49": raise OSError
+    return mock.Mock()
+with mock.patch.object(C.socket, "create_connection", side_effect=_cc):
+    assert C._pick(["169.254.1.1", "172.18.0.1", "192.168.1.49", "fe80::1"], 3241) == "192.168.1.49"
+    assert C._pick(["172.18.0.1", "172.19.0.1"], 3241) == "172.18.0.1" and C._pick(["fe80::1"], 3241) is None
 
 # --- config : chmod impossible ---
 with mock.patch.object(config.os, "chmod", side_effect=OSError): config.save(d + "/x/y.json", {"a": 1})

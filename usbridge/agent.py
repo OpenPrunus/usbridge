@@ -169,7 +169,7 @@ class Agent:
             import ifaddr
             from zeroconf import Zeroconf, ServiceInfo
             addrs = [socket.inet_aton(i.ip) for a in ifaddr.get_adapters() for i in a.ips
-                     if i.is_IPv4 and not i.ip.startswith("127.")]
+                     if i.is_IPv4 and not i.ip.startswith(("127.", "169.254."))]
             name = self.cfg["name"]
             info = ServiceInfo(SERVICE_TYPE, "%s.%s" % (name, SERVICE_TYPE), addresses=addrs,
                                port=self.cfg["port"], properties={"v": __version__})

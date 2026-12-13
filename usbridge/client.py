@@ -1,5 +1,5 @@
 """Client HTTP de l'agent + découverte mDNS."""
-import json, time, urllib.request, urllib.error
+import json, socket, time, urllib.request, urllib.error
 from . import SERVICE_TYPE, AGENT_PORT
 
 
@@ -47,6 +47,18 @@ class AgentClient:
     def auto_attach(self, host, vid, on): return self._req("/api/auto_attach", {"host": host, "vid": vid, "on": on})
 
 
+def _pick(addrs, port):
+    """L'agent annonce toutes ses interfaces (docker, lien local…) : garde la première joignable."""
+    v4 = [a for a in addrs if ":" not in a and not a.startswith("169.254.")]
+    for a in v4:
+        try:
+            socket.create_connection((a, port), timeout=0.7).close()
+            return a
+        except OSError:
+            pass
+    return v4[0] if v4 else None
+
+
 def discover(timeout=2.5):
     """Trouve les agents usbridge du réseau local via mDNS."""
     from zeroconf import Zeroconf, ServiceBrowser
@@ -65,10 +77,9 @@ def discover(timeout=2.5):
         for n in sorted(found):
             info = zc.get_service_info(SERVICE_TYPE, n, timeout=1500)
             if info:
-                for a in info.parsed_addresses():
-                    if ":" not in a:
-                        out.append({"name": n.split(".")[0], "host": a, "port": info.port})
-                        break
+                a = _pick(info.parsed_addresses(), info.port)
+                if a:
+                    out.append({"name": n.split(".")[0], "host": a, "port": info.port})
     finally:
         zc.close()
     return out
