@@ -118,8 +118,8 @@ class Agent:
             for d in self.ip.local_devices():
                 if d["vid"] in cfg["auto_share"] and d["busid"] not in shared:
                     try:
-                        self.ip.bind(d["busid"])
-                        self.log("auto-partage: %s %s:%s %s" % (d["busid"], d["vid"], d["pid"], d["name"]))
+                        if self.ip.bind(d["busid"]):
+                            self.log("auto-partage: %s %s:%s %s" % (d["busid"], d["vid"], d["pid"], d["name"]))
                     except UsbIpError as e:
                         self.log("auto-partage échoué (%s): %s" % (d["busid"], e))
         if cfg["auto_attach"]:

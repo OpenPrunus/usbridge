@@ -167,7 +167,7 @@ print("TESTS COUVERTURE OK")
 from unittest import mock as _m
 _ip = U.UsbIp.__new__(U.UsbIp)
 with _m.patch.object(U.UsbIp, "run", side_effect=U.UsbIpError("usbip: error: device on busid 1-3 is already bound to usbip-host")):
-    _ip.bind("1-3")
+    assert _ip.bind("1-3") is False
     with _m.patch.object(U.UsbIp, "run", side_effect=U.UsbIpError("autre")):
         try: _ip.bind("1-3"); raise SystemExit("devait échouer")
         except U.UsbIpError: pass

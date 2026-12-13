@@ -131,8 +131,10 @@ class UsbIp:
         try:
             self.run("bind", "-b", busid)
         except UsbIpError as e:
-            if "already bound" not in str(e):  # déjà partagé (p. ex. volant en cours d'utilisation)
+            if "already bound" not in str(e):
                 raise
+            return False  # déjà partagé (p. ex. volant en cours d'utilisation)
+        return True
 
     def unbind(self, busid):
         if IS_WIN:
