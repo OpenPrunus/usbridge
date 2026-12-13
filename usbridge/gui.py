@@ -222,7 +222,11 @@ class MainWindow(QMainWindow):
         conn = {(p["host"], p["busid"]) for p in self.ports}
         auto = {(r["host"], r["vid"]) for r in self.rules.get("auto_attach", [])}
         # on affiche aussi un appareil auto-attaché mais actuellement absent
-        devs = sorted(self.remote, key=lambda d: (d["vid"] not in WHEEL_VIDS, d["name"]))
+        # un appareil déjà attaché n'est plus listé par le serveur : on le reprend depuis les ports locaux
+        seen = {d["busid"] for d in self.remote}
+        extra = [{k: p[k] for k in ("busid", "vid", "pid", "name")} for p in self.ports
+                 if p["host"] == h and p["busid"] not in seen and p["vid"]]
+        devs = sorted(self.remote + extra, key=lambda d: (d["vid"] not in WHEEL_VIDS, d["name"]))
         rows = [(d, (h, d["busid"]) in conn, (h, d["vid"]) in auto) for d in devs]
         key = json.dumps(rows, sort_keys=True, default=str)
         if self._last.get("remote") == key:

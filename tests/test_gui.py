@@ -68,6 +68,12 @@ assert w.t_remote.item(0, 0).checkState() == Qt.Checked and w.t_remote.item(0, 3
 toggle(w.t_remote, 0, 0, False); w.agent.detach.assert_called_with(3)
 toggle(w.t_remote, 1, 0, True); w.agent.attach.assert_called_with("10.0.0.9", "1-6")
 toggle(w.t_remote, 1, 3, True); w.agent.auto_attach.assert_called_with("10.0.0.9", "04d9", True)
+# appareil attaché mais plus listé par le serveur : affiché et coché depuis les ports locaux
+w.remote = []; w.ports = [{"host": "10.0.0.9", "busid": "1-3", "port": 1, "vid": "044f", "pid": "b65d", "name": "Wheel"},
+                          {"host": "autre", "busid": "1-4", "port": 2, "vid": "044f", "pid": "b65d", "name": "x"}]
+w._invalidate(); w.fill_remote()
+assert w.t_remote.rowCount() == 1 and w.t_remote.item(0, 0).checkState() == Qt.Checked
+w.remote = [TX, KB]
 w.ports = []; w.agent.ports.return_value = []; w.agent.detach.reset_mock(); w._invalidate(); w.fill_remote()
 w.run_bg = lambda fn, cb: None  # inerte : la case reste cochée
 toggle(w.t_remote, 0, 0, True)  # coché puis la connexion a disparu : rien à détacher
