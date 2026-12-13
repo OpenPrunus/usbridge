@@ -1,0 +1,2 @@
+obj-m := usbip-host.o
+usbip-host-y := stub_dev.o stub_main.o stub_rx.o stub_tx.o

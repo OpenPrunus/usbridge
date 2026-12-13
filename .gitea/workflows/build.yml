@@ -1,5 +1,5 @@
-# CI sur le Gitea interne (git.prunus.dev, runner Linux LXC 111). GitHub n'est qu'une sauvegarde :
-# le .exe Windows est aussi construit ici (PyInstaller sous Wine, pas de runner Windows) ; GitHub garde un build natif de secours.
+# CI de la forge Gitea interne (runner Linux) : le .exe Windows y est construit par PyInstaller sous Wine.
+# Le dépôt public GitHub a sa propre CI : .github/workflows/build.yml.
 name: build
 
 on:

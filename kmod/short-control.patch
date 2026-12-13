@@ -1,0 +1,13 @@
+--- stub_rx.c.orig	2026-12-13 02:43:48.339465729 +0100
++++ stub_rx.c	2026-12-13 02:43:48.383140499 +0100
+@@ -437,7 +437,9 @@
+ 			allowed |= URB_ZERO_PACKET;
+ 		fallthrough;
+ 	default:			/* all non-iso endpoints */
+-		if (!is_out)
++		/* usbridge: a real host accepts a short control IN data stage;
++		 * usbip-win2 sends URB_SHORT_NOT_OK for it (Thrustmaster init fails) */
++		if (!is_out && xfertype != USB_ENDPOINT_XFER_CONTROL)
+ 			allowed |= URB_SHORT_NOT_OK;
+ 		break;
+ 	case USB_ENDPOINT_XFER_ISOC:

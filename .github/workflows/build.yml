@@ -1,0 +1,102 @@
+# CI publique : tests sur chaque branche et PR ; .deb, .exe et release sur un tag vX.Y.Z.
+name: build
+
+on:
+  push:
+    branches: ["**"]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref_type != 'tag' }}
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Dépendances
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libgl1 libegl1 libxkbcommon0 libfontconfig1 libdbus-1-3 libglib2.0-0
+          pip install -e . coverage
+      - name: Même version dans le paquet, le module et le tag
+        run: |
+          V=$(sed -n 's/^version = "\(.*\)"/\1/p' pyproject.toml)
+          grep -qx "__version__ = \"$V\"" usbridge/__init__.py
+          [ "$GITHUB_REF_TYPE" != tag ] || [ "$GITHUB_REF_NAME" = "v$V" ]
+      - name: Tests
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: |
+          coverage run --source=usbridge tests/test_all.py
+          for t in unit cov gui; do coverage run -a --source=usbridge tests/test_$t.py; done
+          coverage report --fail-under=100
+
+  deb:
+    if: github.ref_type == 'tag' || github.event_name == 'workflow_dispatch'
+    needs: test
+    runs-on: ubuntu-latest
+    container: debian:trixie
+    steps:
+      - uses: actions/checkout@v7
+      - name: Construction et essai d'installation
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: |
+          packaging/build-deb.sh
+          apt-get update
+          apt-get install -y --no-install-recommends ./dist/*.deb
+          cd / && python3 -c "import usbridge.agent, usbridge.client, usbridge.gui" && usbridge --help
+      - uses: actions/upload-artifact@v7
+        with:
+          name: deb
+          path: dist/*.deb
+          if-no-files-found: error
+
+  exe:
+    if: github.ref_type == 'tag' || github.event_name == 'workflow_dispatch'
+    needs: test
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - run: pip install . pyinstaller
+      - run: >
+          pyinstaller --noconfirm --onefile --noconsole --name usbridge
+          --collect-submodules zeroconf --hidden-import ifaddr
+          packaging/entry.py
+      - uses: actions/upload-artifact@v7
+        with:
+          name: exe
+          path: dist/usbridge.exe
+          if-no-files-found: error
+
+  release:
+    if: github.ref_type == 'tag'
+    needs: [deb, exe]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Release avec empreintes SHA-256
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          cd dist && sha256sum * > SHA256SUMS
+          gh release create "$GITHUB_REF_NAME" --verify-tag --generate-notes *

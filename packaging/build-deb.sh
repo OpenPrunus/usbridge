@@ -39,6 +39,7 @@ Version: $VER
 Architecture: all
 Maintainer: Prunus <prunus@ecuri.es>
 Section: utils
+Homepage: https://github.com/OpenPrunus/usbridge
 Priority: optional
 Depends: python3 (>= 3.9), python3-pyside6.qtcore, python3-pyside6.qtgui, python3-pyside6.qtwidgets, python3-zeroconf, usbip, iw
 Description: USB sur IP en clic-clic (équivalent libre de VirtualHere)
@@ -63,9 +64,10 @@ PR
 cat > "$PKG/usr/share/doc/usbridge/copyright" <<CR
 Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
 Upstream-Name: usbridge
+Source: https://github.com/OpenPrunus/usbridge
 
 Files: *
-Copyright: $(date +%Y) Prunus
+Copyright: 2026 Prunus
 License: GPL-3+
  Distribué sous GNU GPL v3 ou ultérieure (voir /usr/share/common-licenses/GPL-3).
 CR

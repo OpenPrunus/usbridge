@@ -1,15 +1,22 @@
 [project]
 name = "usbridge"
 version = "0.1.15"
-description = "USB over IP en clic-clic (GUI + agent) au-dessus de USB/IP"
+description = "USB over IP en clic-clic (interface + agent) au-dessus de USB/IP"
+readme = "README.md"
+license = "GPL-3.0-or-later"
+license-files = ["LICENSE"]
+authors = [{ name = "Prunus", email = "prunus@ecuri.es" }]
 requires-python = ">=3.9"
 dependencies = ["PySide6", "zeroconf"]
+
+[project.urls]
+Source = "https://github.com/OpenPrunus/usbridge"
 
 [project.scripts]
 usbridge = "usbridge.__main__:main"
 
 [build-system]
-requires = ["setuptools"]
+requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [tool.setuptools]
