@@ -1,6 +1,6 @@
 [project]
 name = "usbridge"
-version = "0.1.15"
+version = "0.1.16"
 description = "USB over IP en clic-clic (interface + agent) au-dessus de USB/IP"
 readme = "README.md"
 license = "GPL-3.0-or-later"
