@@ -7,6 +7,8 @@
 #include <linux/file.h>
 #include <linux/kthread.h>
 #include <linux/module.h>
+#include <linux/tcp.h>
+#include <net/sock.h>
 
 #include "usbip_common.h"
 #include "stub.h"
@@ -85,6 +87,15 @@ static ssize_t usbip_sockfd_store(struct device *dev, struct device_attribute *a
 
 		/* unlock and create threads and get tasks */
 		spin_unlock_irq(&sdev->ud.lock);
+
+		/* usbridge: free the device when the client vanishes without closing */
+		if (sk_is_tcp(socket->sk)) {
+			tcp_sock_set_keepidle(socket->sk, 5);
+			tcp_sock_set_keepintvl(socket->sk, 2);
+			tcp_sock_set_keepcnt(socket->sk, 5);
+			sock_set_keepalive(socket->sk);
+		}
+
 		tcp_rx = kthread_create(stub_rx_loop, &sdev->ud, "stub_rx");
 		if (IS_ERR(tcp_rx)) {
 			sockfd_put(socket);
