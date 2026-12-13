@@ -152,7 +152,9 @@ class UsbIp:
         return parse_ports(self.run("port"))
 
     def attach(self, host, busid):
-        self.run("attach", "-r", host, "-b", busid, timeout=15)
+        # usbip-win2 : « zero-copy » par défaut ; « low-latency » convient mieux à un volant à retour de force
+        extra = ["--receive-mode", "low-latency"] if IS_WIN else []
+        self.run("attach", "-r", host, "-b", busid, *extra, timeout=15)
 
     def detach(self, port):
         self.run("detach", "-p", str(port))

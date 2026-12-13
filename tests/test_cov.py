@@ -194,3 +194,8 @@ print("TESTS COUVERTURE bind OK")
 _bd = tempfile.mkdtemp(); os.mkdir(_bd + "/1-3"); os.mkdir(_bd + "/module")
 with mock.patch.object(U, "BOUND_GLOB", _bd + "/[0-9]*-[0-9]*"), mock.patch.object(U.UsbIp, "remote_devices", return_value=[{"busid": "1-5"}]):
     assert U.UsbIp(binary="x").exported_busids() == {"1-3", "1-5"}
+
+# attach : mode de réception « low-latency » seulement sous Windows
+for win, want in ((True, ["attach", "-r", "h", "-b", "1-3", "--receive-mode", "low-latency"]), (False, ["attach", "-r", "h", "-b", "1-3"])):
+    with mock.patch.object(U, "IS_WIN", win), mock.patch.object(U.UsbIp, "run") as rn:
+        U.UsbIp(binary="x").attach("h", "1-3"); assert list(rn.call_args[0]) == want, rn.call_args
