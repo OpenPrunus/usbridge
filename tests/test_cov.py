@@ -176,7 +176,8 @@ with mock.patch.object(sys, "argv", ["usbridge", "install-service"]), mock.patch
     except SystemExit as e: assert e.code == 1 and "schtasks" in nf.call_args.args[0] and nf.call_args.kwargs["error"]
 
 # --- exécution directe du module ---
-with mock.patch.object(sys, "argv", ["usbridge", "install-service"]), mock.patch("subprocess.run") as run:
+with mock.patch.object(sys, "argv", ["usbridge", "install-service"]), mock.patch("subprocess.run") as run, \
+     mock.patch("os.path.exists", side_effect=lambda q: str(q).endswith("usbridge.service")):  # ne jamais écrire dans /etc/systemd
     runpy.run_module("usbridge.__main__", run_name="__main__"); assert run.called
 print("TESTS COUVERTURE OK")
 
