@@ -59,6 +59,11 @@ def _pick(addrs, port):
     return v4[0] if v4 else None
 
 
+def _local_ips():
+    import ifaddr
+    return {i.ip for a in ifaddr.get_adapters() for i in a.ips if i.is_IPv4}
+
+
 def discover(timeout=2.5):
     """Trouve les agents usbridge du réseau local via mDNS."""
     from zeroconf import Zeroconf, ServiceBrowser
@@ -70,6 +75,7 @@ def discover(timeout=2.5):
         def remove_service(self, zc, t, n): pass
 
     zc = Zeroconf()
+    mine = _local_ips()  # on cherche les AUTRES machines, pas soi-même
     out = []
     try:
         ServiceBrowser(zc, SERVICE_TYPE, L())
@@ -77,7 +83,8 @@ def discover(timeout=2.5):
         for n in sorted(found):
             info = zc.get_service_info(SERVICE_TYPE, n, timeout=1500)
             if info:
-                a = _pick(info.parsed_addresses(), info.port)
+                addrs = info.parsed_addresses()
+                a = None if mine & set(addrs) else _pick(addrs, info.port)
                 if a:
                     out.append({"name": n.split(".")[0], "host": a, "port": info.port})
     finally:

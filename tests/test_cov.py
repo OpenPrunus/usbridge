@@ -107,10 +107,17 @@ infos = {found[0]: mock.Mock(parsed_addresses=lambda: ["fe80::1", "10.0.0.2"], p
          found[1]: None, found[2]: mock.Mock(parsed_addresses=lambda: ["fe80::2"], port=3241)}
 with mock.patch.object(zeroconf, "Zeroconf") as Z, mock.patch.object(zeroconf, "ServiceBrowser", side_effect=browser), mock.patch.object(C.time, "sleep"):
     Z.return_value.get_service_info.side_effect = lambda t, n, timeout: infos[n]
-    with mock.patch.object(C.socket, "create_connection"):
+    with mock.patch.object(C.socket, "create_connection"), mock.patch.object(C, "_local_ips", return_value={"192.168.9.9"}):
         assert C.discover() == [{"name": "a", "host": "10.0.0.2", "port": 3241}]
     Z.return_value.close.assert_called_once()
 
+# discover ignore la machine locale ; _local_ips lit les vraies interfaces
+assert isinstance(C._local_ips(), set)
+infos2 = {found[0]: mock.Mock(parsed_addresses=lambda: ["10.0.0.2"], port=3241), found[1]: None, found[2]: None}
+with mock.patch.object(zeroconf, "Zeroconf") as Z, mock.patch.object(zeroconf, "ServiceBrowser", side_effect=browser), mock.patch.object(C.time, "sleep"), \
+     mock.patch.object(C, "_local_ips", return_value={"10.0.0.2"}):
+    Z.return_value.get_service_info.side_effect = lambda t, n, timeout: infos2[n]
+    assert C.discover() == []
 # _pick : ignore lien local, prend la première adresse joignable, sinon la première IPv4
 def _cc(addr, timeout):
     if addr[0] != "192.168.1.49": raise OSError
