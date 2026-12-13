@@ -8,6 +8,7 @@ d = tempfile.mkdtemp()
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QApplication, QMessageBox
 from usbridge import config, gui
+config.user_gui_path = lambda: d + "/gui.json"  # ne jamais écrire dans le vrai gui.json
 
 app = QApplication.instance() or QApplication([])
 TX = {"busid": "1-5", "vid": "044f", "pid": "b669", "name": "Thrustmaster TX"}

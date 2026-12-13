@@ -8,6 +8,7 @@ json.dump({"local": [TX, KB, {"busid": "1-1", "vid": "1d6b", "pid": "0002", "nam
            "exported": [], "remote": {"10.0.0.9": [TX]}, "ports": []}, open(os.environ["FAKE_USBIP_STATE"], "w"))
 
 from usbridge import usbip as U
+U.BOUND_GLOB = "/nonexistent/[0-9]*-[0-9]*"  # ne pas lire le vrai sysfs
 from usbridge.agent import Agent, make_handler
 from usbridge.client import AgentClient
 from http.server import ThreadingHTTPServer

@@ -12,6 +12,7 @@ def state(**kw):
 state()
 
 from usbridge import agent as A, client as C, config, usbip as U
+U.BOUND_GLOB = "/nonexistent/[0-9]*-[0-9]*"  # ne pas lire le vrai sysfs
 from usbridge.usbip import UsbIpError
 
 class Fake(U.UsbIp):
@@ -181,3 +182,8 @@ with _m.patch.object(U.UsbIp, "run", side_effect=U.UsbIpError("usbip: error: dev
         try: _ip.bind("1-3"); raise SystemExit("devait échouer")
         except U.UsbIpError: pass
 print("TESTS COUVERTURE bind OK")
+
+# exported_busids : inclut les périphériques liés à usbip-host (déjà utilisés par un client)
+_bd = tempfile.mkdtemp(); os.mkdir(_bd + "/1-3"); os.mkdir(_bd + "/module")
+with mock.patch.object(U, "BOUND_GLOB", _bd + "/[0-9]*-[0-9]*"), mock.patch.object(U.UsbIp, "remote_devices", return_value=[{"busid": "1-5"}]):
+    assert U.UsbIp(binary="x").exported_busids() == {"1-3", "1-5"}

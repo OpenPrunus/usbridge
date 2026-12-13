@@ -1,5 +1,5 @@
 """Enrobage de la CLI `usbip` (Linux: usbip-utils, Windows: usbip-win2)."""
-import os, re, shutil, socket, subprocess, time
+import glob, os, re, shutil, socket, subprocess, time
 from . import USBIP_PORT
 
 IS_WIN = os.name == "nt"
@@ -12,6 +12,7 @@ class UsbIpError(Exception):
 
 LOCAL_RE = re.compile(r"^\s*-\s*busid\s+(\S+)\s+\(([0-9a-fA-F]{4}):([0-9a-fA-F]{4})\)")
 REMOTE_RE = re.compile(r"^\s+(\S+)\s*:\s*(.*?)\s*\(([0-9a-fA-F]{4}):([0-9a-fA-F]{4})\)\s*$")  # \s* : usbip-win2 écrit « 1-3    : »
+BOUND_GLOB = "/sys/bus/usb/drivers/usbip-host/[0-9]*-[0-9]*"
 PORT_RE = re.compile(r"^Port\s+(\d+):\s*(?:<Port in Use>|device in use)")
 URL_RE = re.compile(r"usbip://([^:/\s]+):(\d+)/(\S+)")
 ID_RE = re.compile(r"\(([0-9a-fA-F]{4}):([0-9a-fA-F]{4})\)\s*$")
@@ -121,9 +122,11 @@ class UsbIp:
 
     def exported_busids(self):
         try:
-            return {d["busid"] for d in self.remote_devices("127.0.0.1")}
+            out = {d["busid"] for d in self.remote_devices("127.0.0.1")}
         except UsbIpError:
-            return set()
+            out = set()
+        # un périphérique déjà utilisé par un client n'apparaît plus dans « list -r » mais reste lié
+        return out | {os.path.basename(p) for p in glob.glob(BOUND_GLOB)}
 
     def bind(self, busid):
         if IS_WIN:

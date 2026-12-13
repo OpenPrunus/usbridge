@@ -9,6 +9,7 @@ os.environ["FAKE_USBIP_STATE"] = d + "/st.json"
 json.dump({"local": [], "exported": [], "remote": {}, "ports": []}, open(os.environ["FAKE_USBIP_STATE"], "w"))
 
 from usbridge import config, usbip as U, __main__ as M, __version__
+U.BOUND_GLOB = "/nonexistent/[0-9]*-[0-9]*"  # ne pas lire le vrai sysfs
 from usbridge.agent import Agent, make_handler
 
 # --- analyseurs de sortie usbip ---
